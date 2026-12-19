@@ -236,6 +236,30 @@ def test_core_initialize_variogram_model(validation_ref):
     assert_allclose(semivariance, np.array([0.5, 2.0, 4.5]))
 
 
+def test_core_initialize_variogram_model_skips_distances(monkeypatch):
+    """Explicit parameters must not allocate the O(n^2) distance vector (#264)."""
+
+    def boom(*args, **kwargs):
+        raise AssertionError("pdist must not be called when parameters are given")
+
+    monkeypatch.setattr(core, "pdist", boom)
+    rng = np.random.default_rng(0)
+    lags, semivariance, parameters = core._initialize_variogram_model(
+        rng.random((50, 2)),
+        rng.random(50),
+        "spherical",
+        [0.9, 10.0, 0.1],
+        "spherical",
+        6,
+        False,
+        "euclidean",
+        compute_variogram=False,
+    )
+    assert parameters == [0.9, 10.0, 0.1]
+    assert lags.size == 0
+    assert semivariance.size == 0
+
+
 def test_core_initialize_variogram_model_3d(sample_data_3d):
     data, _, _ = sample_data_3d
 

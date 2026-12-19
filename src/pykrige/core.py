@@ -376,6 +376,19 @@ def _make_variogram_parameter_list(variogram_model, variogram_model_parameters):
     return parameter_list
 
 
+def _check_variogram_parameter_count(variogram_model, variogram_model_parameters):
+    """Validate the number of parameters for a named variogram model."""
+    if variogram_model == "linear" and len(variogram_model_parameters) != 2:
+        raise ValueError("Exactly two parameters required for linear variogram model.")
+    if (
+        variogram_model in ["power", "spherical", "exponential", "gaussian", "hole-effect"]
+        and len(variogram_model_parameters) != 3
+    ):
+        raise ValueError(
+            "Exactly three parameters required for %s variogram model" % variogram_model
+        )
+
+
 def _initialize_variogram_model(
     X,
     y,
@@ -385,6 +398,7 @@ def _initialize_variogram_model(
     nlags,
     weight,
     coordinates_type,
+    compute_variogram=True,
 ):
     """Initializes the variogram model for kriging. If user does not specify
     parameters, calls automatic variogram estimation routine.
@@ -424,6 +438,19 @@ def _initialize_variogram_model(
         user specified them or returned from the automatic variogram
         estimation routine
     """
+
+    if coordinates_type not in ("euclidean", "geographic"):
+        raise ValueError(
+            "Specified coordinate type '%s' is not supported." % coordinates_type
+        )
+
+    if variogram_model_parameters is not None:
+        _check_variogram_parameter_count(variogram_model, variogram_model_parameters)
+        if not compute_variogram:
+            # The experimental variogram is only needed to fit the model or to plot
+            # it. Computing it allocates an O(n^2) distance vector: 1.31 TiB for the
+            # 600,000 samples in issue #264.
+            return np.array([]), np.array([]), variogram_model_parameters
 
     # distance calculation for rectangular coords now leverages
     # scipy.spatial.distance's pdist function, which gives pairwise distances
@@ -504,33 +531,15 @@ def _initialize_variogram_model(
     lags = lags[~np.isnan(semivariance)]
     semivariance = semivariance[~np.isnan(semivariance)]
 
-    # a few tests the make sure that, if the variogram_model_parameters
-    # are supplied, they have been supplied as expected...
-    # if variogram_model_parameters was not defined, then estimate the variogram
-    if variogram_model_parameters is not None:
-        if variogram_model == "linear" and len(variogram_model_parameters) != 2:
-            raise ValueError(
-                "Exactly two parameters required for linear variogram model."
-            )
-        elif (
-            variogram_model
-            in ["power", "spherical", "exponential", "gaussian", "hole-effect"]
-            and len(variogram_model_parameters) != 3
-        ):
-            raise ValueError(
-                "Exactly three parameters required for "
-                "%s variogram model" % variogram_model
-            )
-    else:
+    if variogram_model_parameters is None:
         if variogram_model == "custom":
             raise ValueError(
                 "Variogram parameters must be specified when "
                 "implementing custom variogram model."
             )
-        else:
-            variogram_model_parameters = _calculate_variogram_model(
-                lags, semivariance, variogram_model, variogram_function, weight
-            )
+        variogram_model_parameters = _calculate_variogram_model(
+            lags, semivariance, variogram_model, variogram_function, weight
+        )
 
     return lags, semivariance, variogram_model_parameters
 
