@@ -348,6 +348,7 @@ class UniversalKriging3D:
             nlags,
             weight,
             "euclidean",
+            compute_variogram=vp_temp is None or self.enable_plotting,
         )
 
         if self.verbose:
@@ -589,6 +590,7 @@ class UniversalKriging3D:
             nlags,
             weight,
             "euclidean",
+            compute_variogram=vp_temp is None or self.enable_plotting,
         )
 
         if self.verbose:

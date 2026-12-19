@@ -327,6 +327,7 @@ class OrdinaryKriging:
             nlags,
             weight,
             self.coordinates_type,
+            compute_variogram=vp_temp is None or self.enable_plotting,
         )
 
         if self.verbose:
@@ -506,6 +507,7 @@ class OrdinaryKriging:
             nlags,
             weight,
             self.coordinates_type,
+            compute_variogram=vp_temp is None or self.enable_plotting,
         )
 
         if self.verbose:

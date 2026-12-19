@@ -347,6 +347,7 @@ class UniversalKriging:
             nlags,
             weight,
             "euclidean",
+            compute_variogram=vp_temp is None or self.enable_plotting,
         )
         # TODO extend geographic capabilities to UK...
 
@@ -742,6 +743,7 @@ class UniversalKriging:
             nlags,
             weight,
             "euclidean",
+            compute_variogram=vp_temp is None or self.enable_plotting,
         )
 
         if self.verbose:
